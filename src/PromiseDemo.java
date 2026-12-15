@@ -1,6 +1,8 @@
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -23,7 +25,32 @@ public class PromiseDemo {
         multipleWaitersExample();
         lateGetExample();
         completeOnceExample();
+        futureExample();
         System.out.println("OK: all Promise examples passed");
+    }
+
+    /**
+     * Пример использования Future/FutureImpl поверх Promise.
+     */
+    private static void futureExample() throws InterruptedException {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            Future<Integer> future = new FutureImpl<Integer>()
+                    .apply(() -> 6 * 7, executor);
+            if (future.isComplete() || future.await() != 42 || !future.isComplete()) {
+                throw new AssertionError("futureExample: unexpected FutureImpl result");
+            }
+
+            Promise<String> promise = new Promise<>();
+            Future<String> fromPromise = promise.toFuture();
+            executor.execute(() -> promise.complete("from Promise"));
+            if (!"from Promise".equals(fromPromise.await())) {
+                throw new AssertionError("futureExample: unexpected toFuture result");
+            }
+            System.out.println("futureExample: FutureImpl and Promise.toFuture work");
+        } finally {
+            executor.shutdown();
+        }
     }
 
     /**
